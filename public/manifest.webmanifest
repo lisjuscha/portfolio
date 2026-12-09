@@ -5,12 +5,13 @@
   "start_url": "/portfolio/",
   "scope": "/portfolio/",
   "display": "standalone",
-  "background_color": "#f2f2f7",
-  "theme_color": "#1d4ed8",
+  "background_color": "#1a0c0a",
+  "theme_color": "#4D0E12",
   "orientation": "portrait",
   "icons": [
     { "src": "/portfolio/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/portfolio/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/portfolio/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/portfolio/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/portfolio/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

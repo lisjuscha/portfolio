@@ -1,4 +1,4 @@
-const CACHE = 'portfolio-v7'
+const CACHE = 'portfolio-v8'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
