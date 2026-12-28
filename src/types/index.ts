@@ -41,6 +41,7 @@ export interface AktieETFPosition extends PositionBase {
   aktuellerKurs?: number
   kursZeitstempel?: string
   jaehresDividende?: number  // EUR/Jahr gesamt
+  kaufdatum?: string
 }
 
 export interface ZinsPosition extends PositionBase {
