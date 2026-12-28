@@ -3,7 +3,7 @@ import { InfoHint } from '../components/InfoHint'
 import type {
   Position, Konto, Anlageklasse,
   AktieETFPosition, ZinsPosition, VLPosition, SonstigesPosition,
-  ZinsgutschriftArt,
+  ZinsgutschriftArt, KuendigungsfristEinheit,
 } from '../types'
 
 const ANLAGEKLASSEN: Anlageklasse[] = ['Aktie', 'ETF', 'VL', 'Zinssparen', 'Sparbrief', 'Festgeld', 'Sonstiges']
@@ -38,6 +38,12 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
   const [startDatum, setStartDatum] = useState(iniz?.startDatum ?? '')
   const [laufzeitEnde, setLaufzeitEnde] = useState(iniz?.laufzeitEnde ?? '')
   const [zinsgutschrift, setZinsgutschrift] = useState<ZinsgutschriftArt>(iniz?.zinsgutschrift ?? 'jährlich')
+  const [kuendModus, setKuendModus] = useState<'kein' | 'datum' | 'frist'>(
+    iniz?.kuendigungsterminDatum ? 'datum' : (iniz?.kuendigungsfrist ? 'frist' : 'kein')
+  )
+  const [kuendDatum, setKuendDatum] = useState(iniz?.kuendigungsterminDatum ?? '')
+  const [kuendFrist, setKuendFrist] = useState(String(iniz?.kuendigungsfrist ?? '3'))
+  const [kuendEinheit, setKuendEinheit] = useState<KuendigungsfristEinheit>(iniz?.kuendigungsfristEinheit ?? 'Monate')
 
   // VL
   const inivl = initial?.anlageklasse === 'VL' ? initial as VLPosition : null
@@ -59,7 +65,11 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
     if (anlageklasse === 'Aktie' || anlageklasse === 'ETF') {
       pos = { ...base, anlageklasse, isin: isin || undefined, ticker: ticker || undefined, stueckzahl: Number(stueckzahl), einstandskurs: Number(einstandskurs), waehrung, aktuellerKurs: ini?.aktuellerKurs, kursZeitstempel: ini?.kursZeitstempel }
     } else if (anlageklasse === 'Zinssparen' || anlageklasse === 'Sparbrief' || anlageklasse === 'Festgeld') {
-      pos = { ...base, anlageklasse, anlagebetrag: Number(anlagebetrag), zinssatz: Number(zinssatz), startDatum, laufzeitEnde, zinsgutschrift }
+      pos = { ...base, anlageklasse, anlagebetrag: Number(anlagebetrag), zinssatz: Number(zinssatz), startDatum, laufzeitEnde, zinsgutschrift,
+        kuendigungsterminDatum: kuendModus === 'datum' && kuendDatum ? kuendDatum : undefined,
+        kuendigungsfrist: kuendModus === 'frist' ? Number(kuendFrist) : undefined,
+        kuendigungsfristEinheit: kuendModus === 'frist' ? kuendEinheit : undefined,
+      }
     } else if (anlageklasse === 'VL') {
       pos = { ...base, anlageklasse, anbieter, monatsBetrag: Number(monatsBetrag), laufzeit: Number(laufzeit), sperrfristEnde, aktuellerStand: Number(vlStand) }
     } else {
@@ -175,6 +185,32 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Kündigungstermin (optional) */}
+          <div>
+            <label className={labelCls}>Kündigungstermin (optional)
+              <InfoHint label="Kündigungstermin" text="Wann du spätestens kündigen musst. Entweder als festes Datum, oder als Frist vor dem Laufzeitende – daraus wird der späteste Kündigungstermin berechnet und in den Terminen angezeigt." />
+            </label>
+            <div className="flex gap-2">
+              {(['kein', 'datum', 'frist'] as const).map(m => (
+                <button key={m} type="button" onClick={() => setKuendModus(m)}
+                  className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${kuendModus === m ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 dark:border-[#38383a] text-gray-600 dark:text-gray-400'}`}>
+                  {m === 'kein' ? 'Keiner' : m === 'datum' ? 'Datum' : 'Frist'}
+                </button>
+              ))}
+            </div>
+            {kuendModus === 'datum' && (
+              <input className={`${inputCls} mt-2`} type="date" value={kuendDatum} onChange={e => setKuendDatum(e.target.value)} />
+            )}
+            {kuendModus === 'frist' && (
+              <div className="grid grid-cols-2 gap-3 mt-2">
+                <input className={inputCls} type="number" min="0" inputMode="numeric" value={kuendFrist} onChange={e => setKuendFrist(e.target.value)} placeholder="z. B. 3" />
+                <select className={inputCls} value={kuendEinheit} onChange={e => setKuendEinheit(e.target.value as KuendigungsfristEinheit)}>
+                  {(['Tage', 'Wochen', 'Monate'] as KuendigungsfristEinheit[]).map(f => <option key={f} value={f}>{f}</option>)}
+                </select>
+              </div>
+            )}
           </div>
         </>
       )}

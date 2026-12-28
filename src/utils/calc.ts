@@ -118,6 +118,19 @@ export function spaetesterKuendigungstermin(vertrag: Vertrag): Date | null {
   return subtractFrist(ende, vertrag.kuendigungsfrist, vertrag.kuendigungsfristEinheit)
 }
 
+/**
+ * Latest cancellation date for an interest position (Festgeld/Sparbrief/…).
+ * Either an explicit fixed date, or laufzeitEnde minus a notice period.
+ * Returns null if no cancellation info is set.
+ */
+export function positionKuendigungstermin(pos: ZinsPosition): Date | null {
+  if (pos.kuendigungsterminDatum) return parseDate(pos.kuendigungsterminDatum)
+  if (pos.kuendigungsfrist && pos.kuendigungsfristEinheit && pos.laufzeitEnde) {
+    return subtractFrist(parseDate(pos.laufzeitEnde), pos.kuendigungsfrist, pos.kuendigungsfristEinheit)
+  }
+  return null
+}
+
 // ─── Interest calculations ────────────────────────────────────────────────────
 
 /**

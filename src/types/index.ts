@@ -50,6 +50,10 @@ export interface ZinsPosition extends PositionBase {
   startDatum: string
   laufzeitEnde: string
   zinsgutschrift: ZinsgutschriftArt
+  // Optional cancellation: either a fixed date, or a notice period relative to laufzeitEnde.
+  kuendigungsterminDatum?: string
+  kuendigungsfrist?: number
+  kuendigungsfristEinheit?: KuendigungsfristEinheit
 }
 
 export interface VLPosition extends PositionBase {
