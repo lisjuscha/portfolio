@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Download, Upload, Key, Building2, AlertTriangle, Pencil, Trash2, Plus } from 'lucide-react'
 import type { AppData } from '../hooks/useAppData'
 import { exportEncrypted, importEncrypted, importAllData } from '../db'
+import { toISODate } from '../utils/format'
 import { KontoForm } from '../forms/KontoForm'
 import { Sheet } from '../components/Sheet'
 import type { Konto } from '../types'
@@ -44,7 +45,7 @@ export function EinstellungenPage({ hidden, onToggleHidden, konten, saveKonto, r
       setBackupStatus('Verschlüssele…')
       const encrypted = await exportEncrypted(exportPass)
       const blob = new Blob([encrypted], { type: 'application/json' })
-      const filename = `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json.enc`
+      const filename = `portfolio-backup-${toISODate(new Date())}.json.enc`
       if (navigator.share) {
         try {
           await navigator.share({ files: [new File([blob], filename, { type: 'application/json' })] })

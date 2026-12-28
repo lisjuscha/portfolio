@@ -3,7 +3,7 @@ import { Plus, ChevronRight, Pencil, Trash2, ShoppingCart, LayoutList, Building2
 import type { AppData } from '../hooks/useAppData'
 import type { Position, AktieETFPosition, ZinsPosition, Kauf, Anlageklasse } from '../types'
 import { positionCurrentValue, positionPerformance, erwarteterZinsertrag, sparzielFortschritt, gesamtwertNachAnlageklasse } from '../utils/calc'
-import { formatEuro, formatPct, formatDate, today } from '../utils/format'
+import { formatEuro, formatPct, formatDate, today, toISODate } from '../utils/format'
 import { Sheet } from '../components/Sheet'
 import { PositionForm } from '../forms/PositionForm'
 import { SparplanForm } from '../forms/SparplanForm'
@@ -32,7 +32,7 @@ export function AnlagenPage({ hidden, positionen, konten, sparplaene, sparziele,
   const [kaufOpen, setKaufOpen] = useState(false)
   const [kaufStk, setKaufStk] = useState('')
   const [kaufKurs, setKaufKurs] = useState('')
-  const [kaufDatum, setKaufDatum] = useState(today().toISOString().slice(0, 10))
+  const [kaufDatum, setKaufDatum] = useState(toISODate(today()))
 
   const gesamtwert = useMemo(() => positionen.reduce((s, p) => s + positionCurrentValue(p, fxRates), 0), [positionen, fxRates])
 
@@ -141,7 +141,7 @@ export function AnlagenPage({ hidden, positionen, konten, sparplaene, sparziele,
     const akp = p as AktieETFPosition
     setKaufKurs(String(akp.aktuellerKurs ?? akp.einstandskurs ?? ''))
     setKaufStk('')
-    setKaufDatum(today().toISOString().slice(0, 10))
+    setKaufDatum(toISODate(today()))
     setKaufOpen(true)
   }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { InfoHint } from '../components/InfoHint'
+import { toISODate, today } from '../utils/format'
 import type { Sparplan, SparplanIntervall } from '../types'
 
 const INTERVALLE: SparplanIntervall[] = ['monatlich', 'vierteljährlich', 'jährlich']
@@ -15,7 +16,7 @@ export function SparplanForm({ positionId, initial, onSave, onCancel }: Props) {
   const [betrag, setBetrag] = useState(String(initial?.betrag ?? ''))
   const [intervall, setIntervall] = useState<SparplanIntervall>(initial?.intervall ?? 'monatlich')
   const [ausfuehrungstag, setAusfuehrungstag] = useState(String(initial?.ausfuehrungstag ?? '1'))
-  const [startDatum, setStartDatum] = useState(initial?.startDatum ?? new Date().toISOString().slice(0, 10))
+  const [startDatum, setStartDatum] = useState(initial?.startDatum ?? toISODate(today()))
   const [endDatum, setEndDatum] = useState(initial?.endDatum ?? '')
 
   function submit(e: React.FormEvent) {
