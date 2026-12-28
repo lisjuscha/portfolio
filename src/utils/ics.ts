@@ -1,6 +1,7 @@
 import type { Vertrag, Sparplan, ZinsPosition, VLPosition } from '../types'
 import {
   spaetesterKuendigungstermin,
+  positionKuendigungstermin,
   naechsterAusfuehrungstermin,
   naechsteAbbuchungAb,
 } from './calc'
@@ -173,6 +174,15 @@ export function collectTermine(
           titel: `Fälligkeit: ${pos.name}`,
           beschreibung: `${pos.anlagebetrag.toFixed(2)} € – ${pos.anlageklasse}`,
           typ: 'faelligkeit',
+        })
+      }
+      const kuend = positionKuendigungstermin(pos)
+      if (kuend && kuend >= now && kuend <= bis) {
+        events.push({
+          datum: kuend,
+          titel: `Kündigung: ${pos.name}`,
+          beschreibung: `${pos.anlageklasse} – spätester Kündigungstermin`,
+          typ: 'kuendigung',
         })
       }
     }

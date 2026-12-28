@@ -9,6 +9,23 @@
   --color-blue-50: #e8f0f7;
 }
 
+/* Unlayered: beats Tailwind utilities (e.g. text-sm) so iOS Safari never
+   auto-zooms on focus. Matches the baseline in the sibling apps. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Prevent double-tap zoom / 300ms delay on controls (not on text/inputs). */
+button,
+[role="button"],
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+
 @layer base {
   :root {
     color-scheme: light dark;

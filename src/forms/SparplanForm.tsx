@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoHint } from '../components/InfoHint'
 import type { Sparplan, SparplanIntervall } from '../types'
 
 const INTERVALLE: SparplanIntervall[] = ['monatlich', 'vierteljährlich', 'jährlich']
@@ -41,7 +42,9 @@ export function SparplanForm({ positionId, initial, onSave, onCancel }: Props) {
           <input className={inputCls} type="number" min="0.01" step="0.01" value={betrag} onChange={e => setBetrag(e.target.value)} required autoFocus />
         </div>
         <div>
-          <label className={labelCls}>Ausführungstag</label>
+          <label className={labelCls}>Ausführungstag
+            <InfoHint label="Sparplan & Ausführungstag" text="Ein Sparplan kauft automatisch in festem Rhythmus für einen festen Betrag. Der Ausführungstag ist der Tag im Monat (1–31), an dem der Kauf ausgeführt wird." />
+          </label>
           <input className={inputCls} type="number" min="1" max="31" value={ausfuehrungstag} onChange={e => setAusfuehrungstag(e.target.value)} required />
         </div>
       </div>
