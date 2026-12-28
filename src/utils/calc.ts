@@ -179,6 +179,8 @@ export function positionCurrentValue(pos: Position, fxRates: Record<string, numb
     }
     case 'VL':
       return pos.aktuellerStand
+    case 'Sparbuch':
+      return pos.guthaben
     case 'Sonstiges':
       return pos.aktuellWert
   }

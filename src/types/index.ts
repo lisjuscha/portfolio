@@ -6,7 +6,7 @@ export interface Konto {
   typ: KontoTyp
 }
 
-export type Anlageklasse = 'Aktie' | 'ETF' | 'VL' | 'Zinssparen' | 'Sparbrief' | 'Festgeld' | 'Sonstiges'
+export type Anlageklasse = 'Aktie' | 'ETF' | 'VL' | 'Zinssparen' | 'Sparbrief' | 'Festgeld' | 'Sparbuch' | 'Sonstiges'
 
 export type Zahlungsintervall = 'monatlich' | 'vierteljährlich' | 'halbjährlich' | 'jährlich'
 export type SparplanIntervall = 'monatlich' | 'vierteljährlich' | 'jährlich'
@@ -71,7 +71,17 @@ export interface SonstigesPosition extends PositionBase {
   aktuellWert: number
 }
 
-export type Position = AktieETFPosition | ZinsPosition | VLPosition | SonstigesPosition
+export interface SparbuchPosition extends PositionBase {
+  anlageklasse: 'Sparbuch'
+  bank?: string
+  guthaben: number
+  zinssatz: number              // variabel, % p. a.
+  zinsgutschrift: ZinsgutschriftArt
+  kuendigungsfrist?: number
+  kuendigungsfristEinheit?: KuendigungsfristEinheit
+}
+
+export type Position = AktieETFPosition | ZinsPosition | VLPosition | SonstigesPosition | SparbuchPosition
 
 export interface Sparplan {
   id: string

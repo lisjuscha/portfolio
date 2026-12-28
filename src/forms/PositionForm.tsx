@@ -3,11 +3,11 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { InfoHint } from '../components/InfoHint'
 import type {
   Position, Konto, Anlageklasse,
-  AktieETFPosition, ZinsPosition, VLPosition, SonstigesPosition,
+  AktieETFPosition, ZinsPosition, VLPosition, SonstigesPosition, SparbuchPosition,
   ZinsgutschriftArt, KuendigungsfristEinheit,
 } from '../types'
 
-const ANLAGEKLASSEN: Anlageklasse[] = ['Aktie', 'ETF', 'VL', 'Zinssparen', 'Sparbrief', 'Festgeld', 'Sonstiges']
+const ANLAGEKLASSEN: Anlageklasse[] = ['Aktie', 'ETF', 'VL', 'Zinssparen', 'Sparbrief', 'Festgeld', 'Sparbuch', 'Sonstiges']
 const ZINSGUTSCHRIFT: ZinsgutschriftArt[] = ['laufend', 'jährlich', 'Ende']
 const WAEHRUNGEN = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD']
 
@@ -65,6 +65,15 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
   const inis = initial?.anlageklasse === 'Sonstiges' ? initial as SonstigesPosition : null
   const [sonstigesWert, setSonstigesWert] = useState(String(inis?.aktuellWert ?? ''))
 
+  // Sparbuch
+  const inisb = initial?.anlageklasse === 'Sparbuch' ? initial as SparbuchPosition : null
+  const [sbBank, setSbBank] = useState(inisb?.bank ?? '')
+  const [sbGuthaben, setSbGuthaben] = useState(String(inisb?.guthaben ?? ''))
+  const [sbZins, setSbZins] = useState(String(inisb?.zinssatz ?? ''))
+  const [sbZinsgut, setSbZinsgut] = useState<ZinsgutschriftArt>(inisb?.zinsgutschrift ?? 'jährlich')
+  const [sbKuendFrist, setSbKuendFrist] = useState(String(inisb?.kuendigungsfrist ?? ''))
+  const [sbKuendEinheit, setSbKuendEinheit] = useState<KuendigungsfristEinheit>(inisb?.kuendigungsfristEinheit ?? 'Monate')
+
   function submit(e: React.FormEvent) {
     e.preventDefault()
     const base = { id: initial?.id ?? crypto.randomUUID(), kontoId, name: name.trim(), notiz: notiz.trim() || undefined }
@@ -84,6 +93,10 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
       }
     } else if (anlageklasse === 'VL') {
       pos = { ...base, anlageklasse, anbieter, monatsBetrag: Number(monatsBetrag), laufzeit: Number(laufzeit), sperrfristEnde, aktuellerStand: Number(vlStand) }
+    } else if (anlageklasse === 'Sparbuch') {
+      pos = { ...base, anlageklasse, bank: sbBank || undefined, guthaben: Number(sbGuthaben), zinssatz: Number(sbZins), zinsgutschrift: sbZinsgut,
+        kuendigungsfrist: sbKuendFrist ? Number(sbKuendFrist) : undefined,
+        kuendigungsfristEinheit: sbKuendFrist ? sbKuendEinheit : undefined }
     } else {
       pos = { ...base, anlageklasse: 'Sonstiges', aktuellWert: Number(sonstigesWert) }
     }
@@ -315,6 +328,54 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
             <div>
               <label className={labelCls}>Aktueller Stand €</label>
               <input className={inputCls} type="number" min="0" step="0.01" value={vlStand} onChange={e => setVlStand(e.target.value)} required />
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Sparbuch */}
+      {anlageklasse === 'Sparbuch' && (
+        <>
+          <div>
+            <label className={labelCls}>Bank</label>
+            <input className={inputCls} value={sbBank} onChange={e => setSbBank(e.target.value)} placeholder="z. B. Sparkasse" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Guthaben €
+                <InfoHint label="Guthaben" text="Dein aktuelles Guthaben auf dem Sparbuch. Einzahlungen und Abhebungen trägst du hier ein, indem du den Betrag anpasst." />
+              </label>
+              <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={sbGuthaben} onChange={e => setSbGuthaben(e.target.value)} required autoFocus />
+            </div>
+            <div>
+              <label className={labelCls}>Zinssatz % p. a.
+                <InfoHint label="Zinssatz (variabel)" text="Der Zinssatz beim Sparbuch ist meist variabel – du kannst ihn jederzeit anpassen, wenn die Bank ihn ändert." />
+              </label>
+              <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={sbZins} onChange={e => setSbZins(e.target.value)} required />
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Zinsgutschrift
+              <InfoHint label="Zinsgutschrift" text="Wann die Zinsen deinem Sparbuch gutgeschrieben werden – beim Sparbuch üblicherweise einmal jährlich." />
+            </label>
+            <div className="flex gap-2">
+              {ZINSGUTSCHRIFT.map(z => (
+                <button key={z} type="button" onClick={() => setSbZinsgut(z)}
+                  className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${sbZinsgut === z ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 dark:border-[#38383a] text-gray-600 dark:text-gray-400'}`}>
+                  {z}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Kündigungsfrist (optional)
+              <InfoHint label="Kündigungsfrist" text="Viele Sparbücher erlauben nur eine begrenzte Abhebung pro Monat ohne Kündigung. Trage hier die Frist ein, falls für größere Abhebungen eine Kündigung nötig ist." />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <input className={inputCls} type="number" min="0" inputMode="numeric" value={sbKuendFrist} onChange={e => setSbKuendFrist(e.target.value)} placeholder="z. B. 3" />
+              <select className={inputCls} value={sbKuendEinheit} onChange={e => setSbKuendEinheit(e.target.value as KuendigungsfristEinheit)}>
+                {(['Tage', 'Wochen', 'Monate'] as KuendigungsfristEinheit[]).map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
             </div>
           </div>
         </>
