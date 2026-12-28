@@ -28,7 +28,7 @@ export function DonutChart({ segments, size = 180, strokeWidth = 32, hidden = fa
   const total = segments.reduce((s, seg) => s + seg.value, 0)
   if (total === 0 || hidden) {
     return (
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={hidden ? 'Verteilung ausgeblendet' : 'Noch keine Daten'}>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -61,8 +61,10 @@ export function DonutChart({ segments, size = 180, strokeWidth = 32, hidden = fa
     return arc
   })
 
+  const summary = arcs.map(a => `${a.label} ${Math.round(a.pct * 100)}%`).join(', ')
+
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }} role="img" aria-label={`Verteilung: ${summary}`}>
       <circle
         cx={cx} cy={cy} r={r}
         fill="none"
