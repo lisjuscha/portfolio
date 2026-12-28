@@ -7,6 +7,7 @@ export const ANLAGEKLASSE_COLORS: Record<Anlageklasse, string> = {
   Zinssparen: '#0891b2',
   Sparbrief: '#0e7490',
   Festgeld: '#1d4ed8',
+  Sparbuch: '#4A2E27',
   Sonstiges: '#6b7280',
 }
 
