@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generateVertragIcs, collectTermine } from '../src/utils/ics'
+import { generateVertragIcs, generateAlleTermineIcs, collectTermine } from '../src/utils/ics'
 import type { Vertrag, Sparplan, ZinsPosition } from '../src/types'
 
 const vertrag: Vertrag = {
@@ -114,5 +114,38 @@ describe('collectTermine', () => {
     const cancelled: Vertrag = { ...vertrag, status: 'gekündigt' }
     const events = collectTermine([cancelled], [], [], 365)
     expect(events.every(e => e.typ !== 'abbuchung')).toBe(true)
+  })
+})
+
+describe('ics — RFC 5545 line handling', () => {
+  const longName = 'Sehr langer Vertragsname mit Komma, Semikolon; und vielen Wörtern für die Zeilenfaltung weit über fünfundsiebzig Oktette hinaus'
+  const long: Vertrag = { ...vertrag, name: longName, anbieter: 'Ein ebenfalls recht langer Anbietername GmbH und Co KG' }
+  const enc = new TextEncoder()
+
+  it('folds every content line to <= 75 octets', () => {
+    for (const line of generateVertragIcs(long).split('\r\n')) {
+      expect(enc.encode(line).length).toBeLessThanOrEqual(75)
+    }
+  })
+
+  it('unfolds back to the escaped SUMMARY text', () => {
+    const unfolded = generateVertragIcs(long).replace(/\r\n /g, '')
+    expect(unfolded).toContain(longName.replace(/,/g, '\\,').replace(/;/g, '\\;'))
+  })
+
+  it('escapes commas and semicolons', () => {
+    const unfolded = generateVertragIcs({ ...vertrag, name: 'A, B; C' }).replace(/\r\n /g, '')
+    expect(unfolded).toContain('A\\, B\\; C')
+  })
+
+  it('includes a DTSTAMP line', () => {
+    expect(generateVertragIcs(vertrag)).toContain('DTSTAMP:')
+  })
+
+  it('gives every event a unique UID', () => {
+    const ics = generateAlleTermineIcs([vertrag], [sparplan], [zinsPos]).replace(/\r\n /g, '')
+    const uids = [...ics.matchAll(/UID:(.+)/g)].map(m => m[1].trim())
+    expect(uids.length).toBeGreaterThan(1)
+    expect(new Set(uids).size).toBe(uids.length)
   })
 })

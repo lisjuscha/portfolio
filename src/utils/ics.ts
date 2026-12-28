@@ -61,7 +61,7 @@ function rruleForIntervall(intervall: Vertrag['zahlungsintervall']): string {
 }
 
 function wrapCalendar(events: string[]): string {
-  return [
+  const raw = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Portfolio//DE',
@@ -70,6 +70,32 @@ function wrapCalendar(events: string[]): string {
     ...events,
     'END:VCALENDAR',
   ].join('\r\n')
+  // RFC 5545 content-line folding: no line longer than 75 octets.
+  return raw.split('\r\n').map(foldLine).join('\r\n')
+}
+
+/** Fold a single content line to ≤75 octets, UTF-8 safe (never splits a codepoint). */
+function foldLine(line: string): string {
+  const enc = new TextEncoder()
+  if (enc.encode(line).length <= 75) return line
+  const out: string[] = []
+  let cur = ''
+  let curBytes = 0
+  for (const ch of line) {
+    const chBytes = enc.encode(ch).length
+    // First line may use 75 octets; continuation lines carry a leading space (1 octet).
+    const limit = out.length === 0 ? 75 : 74
+    if (curBytes + chBytes > limit) {
+      out.push(cur)
+      cur = ch
+      curBytes = chBytes
+    } else {
+      cur += ch
+      curBytes += chBytes
+    }
+  }
+  out.push(cur)
+  return out.join('\r\n ')
 }
 
 export function generateVertragIcs(vertrag: Vertrag): string {
