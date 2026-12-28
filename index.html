@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.twelvedata.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" />
+    <meta name="robots" content="noindex" />
     <title>Portfolio</title>
 
     <!-- PWA -->
@@ -17,27 +19,6 @@
 
     <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/portfolio/favicon.svg" />
-
-    <!-- Service Worker registration -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/portfolio/sw.js').then(reg => {
-            reg.addEventListener('updatefound', () => {
-              const worker = reg.installing
-              if (!worker) return
-              worker.addEventListener('statechange', () => {
-                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                  // New SW installed while old one is active — reload all tabs
-                  worker.postMessage({ type: 'SKIP_WAITING' })
-                  window.location.reload()
-                }
-              })
-            })
-          })
-        })
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>
