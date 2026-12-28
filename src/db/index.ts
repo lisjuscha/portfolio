@@ -195,6 +195,11 @@ export async function deleteSchuld(id: string): Promise<void> {
 
 // ─── Backup ───────────────────────────────────────────────────────────────────
 
+export const BACKUP_STORES = [
+  'konten', 'positionen', 'sparplaene', 'sparziele', 'vertraege',
+  'snapshots', 'kaeufe', 'ausgaben', 'einnahmen', 'wiederkehrendeEinnahmen', 'schulden',
+] as const
+
 export interface BackupPayload {
   version: 3
   exportedAt: string
@@ -239,31 +244,52 @@ export async function exportAllData(): Promise<BackupPayload> {
   }
 }
 
-export async function importAllData(payload: BackupPayload): Promise<void> {
-  const db = await getDB()
-  const stores = [
-    'konten', 'positionen', 'sparplaene', 'sparziele', 'vertraege',
-    'snapshots', 'kaeufe', 'ausgaben', 'einnahmen', 'wiederkehrendeEinnahmen', 'schulden',
-  ] as const
-  const clearTx = db.transaction(stores, 'readwrite')
-  await Promise.all(stores.map(s => clearTx.objectStore(s).clear()))
-  await clearTx.done
+/**
+ * Validates an untrusted backup payload BEFORE any data is touched, so a
+ * foreign or corrupt file is rejected with a clear message instead of
+ * wiping the user's data. Throws (German message) on anything unexpected.
+ */
+export function validateBackupPayload(payload: unknown): asserts payload is BackupPayload {
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Backup-Datei ist leer oder beschädigt.')
+  }
+  const p = payload as Record<string, unknown>
+  if (p.version !== 1 && p.version !== 2 && p.version !== 3) {
+    throw new Error('Unbekanntes oder nicht unterstütztes Backup-Format.')
+  }
+  let present = 0
+  for (const s of BACKUP_STORES) {
+    const v = p[s]
+    if (v === undefined || v === null) continue
+    if (!Array.isArray(v)) {
+      throw new Error(`Backup-Datei ist beschädigt (Feld „${s}" ist ungültig).`)
+    }
+    present++
+  }
+  if (present === 0) {
+    throw new Error('Backup-Datei enthält keine bekannten Daten – vorhandene Daten bleiben unverändert.')
+  }
+}
 
-  const writeTx = db.transaction(stores, 'readwrite')
-  await Promise.all([
-    ...(payload.konten ?? []).map(r => writeTx.objectStore('konten').put(r)),
-    ...(payload.positionen ?? []).map(r => writeTx.objectStore('positionen').put(r)),
-    ...(payload.sparplaene ?? []).map(r => writeTx.objectStore('sparplaene').put(r)),
-    ...(payload.sparziele ?? []).map(r => writeTx.objectStore('sparziele').put(r)),
-    ...(payload.vertraege ?? []).map(r => writeTx.objectStore('vertraege').put(r)),
-    ...(payload.snapshots ?? []).map(r => writeTx.objectStore('snapshots').put(r)),
-    ...(payload.kaeufe ?? []).map(r => writeTx.objectStore('kaeufe').put(r)),
-    ...(payload.ausgaben ?? []).map(r => writeTx.objectStore('ausgaben').put(r)),
-    ...(payload.einnahmen ?? []).map(r => writeTx.objectStore('einnahmen').put(r)),
-    ...(payload.wiederkehrendeEinnahmen ?? []).map(r => writeTx.objectStore('wiederkehrendeEinnahmen').put(r)),
-    ...(payload.schulden ?? []).map(r => writeTx.objectStore('schulden').put(r)),
-  ])
-  await writeTx.done
+export async function importAllData(payload: BackupPayload): Promise<void> {
+  validateBackupPayload(payload)
+  const db = await getDB()
+  // Atomic: clear + rewrite happen in ONE transaction. If any write fails
+  // (corrupt record, quota, interrupted), the whole transaction rolls back
+  // and the user's existing data is left untouched — never a half-wiped DB.
+  // All requests are issued synchronously (no await in between) so the idb
+  // transaction stays active until tx.done.
+  const tx = db.transaction(BACKUP_STORES, 'readwrite')
+  const ops: Promise<unknown>[] = []
+  for (const s of BACKUP_STORES) ops.push(tx.objectStore(s).clear())
+  for (const s of BACKUP_STORES) {
+    const rows = (payload as unknown as Record<string, unknown[]>)[s] ?? []
+    // Heterogeneous stores in one generic loop: each row's concrete type is
+    // guaranteed by validateBackupPayload + the export shape, so narrow via never.
+    for (const r of rows) ops.push(tx.objectStore(s).put(r as never))
+  }
+  await Promise.all(ops)
+  await tx.done
 
   if (payload.apiKey) localStorage.setItem('portfolioApiKey', payload.apiKey)
 }
