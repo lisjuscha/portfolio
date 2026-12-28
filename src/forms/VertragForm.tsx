@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoHint } from '../components/InfoHint'
 import type { Vertrag, VertragKategorie, Zahlungsintervall, KuendigungsfristEinheit, VertragStatus } from '../types'
 
 const KATEGORIEN: VertragKategorie[] = ['Versicherung', 'Internet/Mobilfunk', 'Abo', 'Fitness', 'Strom/Energie', 'Miete/Wohnen', 'Sonstiges']
@@ -105,7 +106,9 @@ export function VertragForm({ initial, onSave, onCancel }: Props) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelCls}>Kündigungsfrist</label>
+          <label className={labelCls}>Kündigungsfrist
+            <InfoHint label="Kündigungsfrist" text="Wie lange vor dem Vertragsende du spätestens kündigen musst, damit der Vertrag ausläuft. Daraus wird dein spätester Kündigungstermin berechnet." />
+          </label>
           <input className={inputCls} type="number" min="0" value={kuendigungsfrist} onChange={e => setKuendigungsfrist(e.target.value)} required />
         </div>
         <div>
@@ -117,7 +120,9 @@ export function VertragForm({ initial, onSave, onCancel }: Props) {
       </div>
 
       <div className="flex items-center justify-between py-1">
-        <span className="text-sm font-medium">Automatische Verlängerung</span>
+        <span className="text-sm font-medium">Automatische Verlängerung
+          <InfoHint label="Automatische Verlängerung" text="Läuft der Vertrag nach dem Vertragsende automatisch weiter, wenn du nicht fristgerecht kündigst – meist um die unten angegebene Dauer." />
+        </span>
         <button type="button" onClick={() => setAutoVerlaengerung(v => !v)}
           className={`w-12 h-6 rounded-full transition-colors ${autoVerlaengerung ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}`}>
           <div className={`w-5 h-5 rounded-full bg-white m-0.5 transition-transform ${autoVerlaengerung ? 'translate-x-6' : ''}`} />

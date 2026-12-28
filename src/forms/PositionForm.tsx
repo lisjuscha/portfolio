@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InfoHint } from '../components/InfoHint'
 import type {
   Position, Konto, Anlageklasse,
   AktieETFPosition, ZinsPosition, VLPosition, SonstigesPosition,
@@ -106,7 +107,9 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
         <>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>ISIN (optional)</label>
+              <label className={labelCls}>ISIN (optional)
+                <InfoHint label="ISIN" text="Internationale 12-stellige Wertpapierkennnummer, eindeutig für jede Aktie oder jeden ETF (z. B. IE00B4L5Y983). Hilft beim automatischen Kursabruf." />
+              </label>
               <input className={inputCls} value={isin} onChange={e => setIsin(e.target.value)} placeholder="IE00B4L5Y983" />
             </div>
             <div>
@@ -120,7 +123,9 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
               <input className={inputCls} type="number" min="0" step="0.0001" value={stueckzahl} onChange={e => setStueckzahl(e.target.value)} required />
             </div>
             <div>
-              <label className={labelCls}>Ø Einstand</label>
+              <label className={labelCls}>Ø Einstand
+                <InfoHint label="Ø Einstandskurs" text="Der durchschnittliche Preis je Stück, zu dem du gekauft hast. Daraus wird dein Gewinn oder Verlust zum aktuellen Kurs berechnet." />
+              </label>
               <input className={inputCls} type="number" min="0" step="0.01" value={einstandskurs} onChange={e => setEinstandskurs(e.target.value)} required />
             </div>
           </div>
@@ -142,7 +147,9 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
               <input className={inputCls} type="number" min="0" step="0.01" value={anlagebetrag} onChange={e => setAnlagebetrag(e.target.value)} required />
             </div>
             <div>
-              <label className={labelCls}>Zinssatz % p. a.</label>
+              <label className={labelCls}>Zinssatz % p. a.
+                <InfoHint label="Zinssatz & Zinsbindung" text="Jährlicher Zinssatz (% p. a.). Bei Festgeld und Sparbrief ist er über die ganze Laufzeit fest – das nennt man Zinsbindung. Bei Tagesgeld oder Sparbuch ist er meist variabel." />
+              </label>
               <input className={inputCls} type="number" min="0" step="0.01" value={zinssatz} onChange={e => setZinssatz(e.target.value)} required />
             </div>
           </div>
@@ -157,7 +164,9 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
             </div>
           </div>
           <div>
-            <label className={labelCls}>Zinsgutschrift</label>
+            <label className={labelCls}>Zinsgutschrift
+              <InfoHint label="Zinsgutschrift" text="Wann die Zinsen deinem Konto gutgeschrieben werden: laufend, einmal jährlich oder erst am Laufzeitende." />
+            </label>
             <div className="flex gap-2">
               {ZINSGUTSCHRIFT.map(z => (
                 <button key={z} type="button" onClick={() => setZinsgutschrift(z)}
