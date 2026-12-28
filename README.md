@@ -43,3 +43,20 @@ npm run dev      # Entwicklungsserver
 npm test         # Vitest unit tests
 npm run build    # Produktions-Build
 ```
+
+## Architektur
+
+**Ordnerstruktur** (`src/`)
+- `pages/` — Tab-Screens (Dashboard, Anlagen, Verträge, Budget, Mehr)
+- `forms/` — Eingabe-Sheets (Konto, Position, Vertrag, Sparplan, Sparziel, Ausgabe, Einnahme, Schuld)
+- `components/` — wiederverwendbare UI (Sheet, BottomNav, DonutChart, LineChart, ProgressBar, InfoHint)
+- `hooks/useAppData.ts` — zentraler State, lädt/speichert über IndexedDB, Kurs-Refresh
+- `db/index.ts` — IndexedDB-Zugriff, Migrationen, Backup
+- `utils/` — `calc` (Finanzmathematik), `format` (de-DE, lokale Datumslogik), `ics` (Kalender), `crypto` (Backup)
+- `providers/quotes.ts` — Twelve-Data-Kursabruf mit Cache + Resilienz (Timeout/Offline/Retry)
+
+**Datenfluss:** React-Pages ⇄ `useAppData` ⇄ IndexedDB. Kein globaler Store; `useAppData` hält den State und persistiert jede Änderung sofort.
+
+**Datenbank:** IndexedDB `portfolio`, Version 3 (additive Upgrades, Upgrade-Pfad erhält Bestandsdaten — getestet v1→v3 und v2→v3). Stores: `konten`, `positionen`, `sparplaene`, `sparziele`, `vertraege`, `snapshots`, `kaeufe`, `ausgaben`, `einnahmen`, `wiederkehrendeEinnahmen`, `schulden`.
+
+**Backup-Format:** verschlüsselter String (AES-GCM 256, PBKDF2 mit zufälligem Salt + IV); der Klartext ist ein `BackupPayload`-JSON mit `version: 3` und allen Stores. Der Import validiert Format und Struktur **vor** dem Schreiben und ersetzt die Daten atomar in einer Transaktion (defekte/fremde Dateien lassen Bestandsdaten unberührt). Der API-Key liegt ausschließlich im verschlüsselten Backup.
