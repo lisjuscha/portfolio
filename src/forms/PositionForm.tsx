@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { InfoHint } from '../components/InfoHint'
 import type {
   Position, Konto, Anlageklasse,
@@ -30,6 +31,13 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
   const [stueckzahl, setStueckzahl] = useState(String(ini?.stueckzahl ?? ''))
   const [einstandskurs, setEinstandskurs] = useState(String(ini?.einstandskurs ?? ''))
   const [waehrung, setWaehrung] = useState(ini?.waehrung ?? 'EUR')
+  const [kaufdatum, setKaufdatum] = useState(ini?.kaufdatum ?? '')
+  const [manuellerKurs, setManuellerKurs] = useState(String(ini?.aktuellerKurs ?? ''))
+  const [weitereOffen, setWeitereOffen] = useState(Boolean(ini?.isin || ini?.ticker || ini?.aktuellerKurs))
+  const [preisModus, setPreisModus] = useState<'stueck' | 'gesamt'>('stueck')
+  const [investText, setInvestText] = useState(
+    ini && ini.stueckzahl && ini.einstandskurs ? String(+(ini.stueckzahl * ini.einstandskurs).toFixed(2)) : ''
+  )
 
   // Zins
   const iniz = (initial?.anlageklasse === 'Zinssparen' || initial?.anlageklasse === 'Sparbrief' || initial?.anlageklasse === 'Festgeld') ? initial as ZinsPosition : null
@@ -63,7 +71,11 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
 
     let pos: Position
     if (anlageklasse === 'Aktie' || anlageklasse === 'ETF') {
-      pos = { ...base, anlageklasse, isin: isin || undefined, ticker: ticker || undefined, stueckzahl: Number(stueckzahl), einstandskurs: Number(einstandskurs), waehrung, aktuellerKurs: ini?.aktuellerKurs, kursZeitstempel: ini?.kursZeitstempel }
+      const stkN = Number(stueckzahl) || 0
+      const finalEinstand = preisModus === 'gesamt'
+        ? (stkN > 0 ? Number(investText) / stkN : 0)
+        : Number(einstandskurs)
+      pos = { ...base, anlageklasse, isin: isin || undefined, ticker: ticker || undefined, stueckzahl: Number(stueckzahl), einstandskurs: finalEinstand, waehrung, aktuellerKurs: manuellerKurs ? Number(manuellerKurs) : ini?.aktuellerKurs, kursZeitstempel: ini?.kursZeitstempel, kaufdatum: kaufdatum || undefined, jaehresDividende: ini?.jaehresDividende }
     } else if (anlageklasse === 'Zinssparen' || anlageklasse === 'Sparbrief' || anlageklasse === 'Festgeld') {
       pos = { ...base, anlageklasse, anlagebetrag: Number(anlagebetrag), zinssatz: Number(zinssatz), startDatum, laufzeitEnde, zinsgutschrift,
         kuendigungsterminDatum: kuendModus === 'datum' && kuendDatum ? kuendDatum : undefined,
@@ -80,6 +92,14 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
 
   const inputCls = "w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-[#38383a] bg-white dark:bg-[#2c2c2e] text-sm"
   const labelCls = "block text-sm font-medium mb-1"
+
+  // Live preview for Aktie/ETF
+  const pvStk = Number(stueckzahl) || 0
+  const pvEin = preisModus === 'gesamt' ? (pvStk > 0 ? Number(investText) / pvStk : 0) : (Number(einstandskurs) || 0)
+  const pvInvestiert = pvStk * pvEin
+  const pvKurs = Number(manuellerKurs) || ini?.aktuellerKurs || 0
+  const pvWert = pvKurs > 0 ? pvStk * pvKurs : pvInvestiert
+  const pvPerfPct = pvKurs > 0 && pvInvestiert > 0 ? ((pvWert - pvInvestiert) / pvInvestiert) * 100 : null
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -117,33 +137,88 @@ export function PositionForm({ initial, konten, onSave, onCancel }: Props) {
         <>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>ISIN (optional)
-                <InfoHint label="ISIN" text="Internationale 12-stellige Wertpapierkennnummer, eindeutig für jede Aktie oder jeden ETF (z. B. IE00B4L5Y983). Hilft beim automatischen Kursabruf." />
-              </label>
-              <input className={inputCls} value={isin} onChange={e => setIsin(e.target.value)} placeholder="IE00B4L5Y983" />
-            </div>
-            <div>
-              <label className={labelCls}>Ticker (optional)</label>
-              <input className={inputCls} value={ticker} onChange={e => setTicker(e.target.value)} placeholder="ETR:EXS1" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
               <label className={labelCls}>Stückzahl</label>
-              <input className={inputCls} type="number" min="0" step="0.0001" value={stueckzahl} onChange={e => setStueckzahl(e.target.value)} required />
+              <input className={inputCls} type="number" min="0" step="0.0001" inputMode="decimal" value={stueckzahl} onChange={e => setStueckzahl(e.target.value)} required />
             </div>
             <div>
-              <label className={labelCls}>Ø Einstand
-                <InfoHint label="Ø Einstandskurs" text="Der durchschnittliche Preis je Stück, zu dem du gekauft hast. Daraus wird dein Gewinn oder Verlust zum aktuellen Kurs berechnet." />
-              </label>
-              <input className={inputCls} type="number" min="0" step="0.01" value={einstandskurs} onChange={e => setEinstandskurs(e.target.value)} required />
+              <label className={labelCls}>Kaufdatum (optional)</label>
+              <input className={inputCls} type="date" value={kaufdatum} onChange={e => setKaufdatum(e.target.value)} />
             </div>
           </div>
+
+          {/* Preis je Stück ODER investierter Gesamtbetrag */}
           <div>
-            <label className={labelCls}>Währung</label>
-            <select className={inputCls} value={waehrung} onChange={e => setWaehrung(e.target.value)}>
-              {WAEHRUNGEN.map(w => <option key={w} value={w}>{w}</option>)}
-            </select>
+            <div className="flex gap-2 mb-2">
+              {([['stueck', 'Ø Einstand'], ['gesamt', 'Investiert gesamt']] as const).map(([m, lbl]) => (
+                <button key={m} type="button" onClick={() => setPreisModus(m)}
+                  className={`flex-1 py-1.5 rounded-lg text-sm font-medium border transition-colors ${preisModus === m ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 dark:border-[#38383a] text-gray-600 dark:text-gray-400'}`}>
+                  {lbl}
+                </button>
+              ))}
+              <InfoHint label="Einstand oder Gesamtbetrag" text="Gib entweder den Preis je Stück (Einstandskurs) oder den insgesamt investierten Betrag ein – das jeweils andere wird aus der Stückzahl berechnet." />
+            </div>
+            {preisModus === 'stueck' ? (
+              <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={einstandskurs} onChange={e => setEinstandskurs(e.target.value)} placeholder="Ø Einstand je Stück €" required />
+            ) : (
+              <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={investText} onChange={e => setInvestText(e.target.value)} placeholder="Investierter Gesamtbetrag €" required />
+            )}
+          </div>
+
+          {/* Live-Vorschau */}
+          {pvStk > 0 && (pvEin > 0 || pvKurs > 0) && (
+            <div className="rounded-xl bg-gray-50 dark:bg-[#2c2c2e] px-3 py-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500 dark:text-gray-400">{pvKurs > 0 ? 'Aktueller Wert' : 'Investiert'}</span>
+                <span className="font-semibold tabular-nums">{pvWert.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</span>
+              </div>
+              {pvPerfPct !== null && (
+                <div className="flex justify-between mt-0.5">
+                  <span className="text-gray-500 dark:text-gray-400">Performance</span>
+                  <span className="font-semibold tabular-nums" style={{ color: pvPerfPct >= 0 ? '#34c759' : '#ef4444' }}>
+                    {pvPerfPct >= 0 ? '+' : ''}{pvPerfPct.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Weitere Angaben (eingeklappt) */}
+          <div>
+            <button type="button" onClick={() => setWeitereOffen(o => !o)}
+              className="flex items-center gap-1 text-sm font-medium text-blue-600">
+              {weitereOffen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              Weitere Angaben
+            </button>
+            {weitereOffen && (
+              <div className="mt-3 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>ISIN
+                      <InfoHint label="ISIN" text="Internationale 12-stellige Wertpapierkennnummer, eindeutig für jede Aktie oder jeden ETF (z. B. IE00B4L5Y983). Hilft beim automatischen Kursabruf." />
+                    </label>
+                    <input className={inputCls} value={isin} onChange={e => setIsin(e.target.value)} placeholder="IE00B4L5Y983" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Ticker</label>
+                    <input className={inputCls} value={ticker} onChange={e => setTicker(e.target.value)} placeholder="ETR:EXS1" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>Währung</label>
+                    <select className={inputCls} value={waehrung} onChange={e => setWaehrung(e.target.value)}>
+                      {WAEHRUNGEN.map(w => <option key={w} value={w}>{w}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Kurs manuell
+                      <InfoHint label="Kurs manuell überschreiben" text="Normalerweise wird der aktuelle Kurs automatisch geholt. Trage hier einen Wert ein, wenn kein automatischer Kurs verfügbar ist oder du ihn überschreiben willst." />
+                    </label>
+                    <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={manuellerKurs} onChange={e => setManuellerKurs(e.target.value)} placeholder="z. B. 92.50" />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </>
       )}
